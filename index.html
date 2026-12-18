@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工业互联网重点设备巡检智能视频管理平台</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 左侧导航轨 -->
+    <aside class="rail" aria-label="主导航">
+      <div class="rail-brand" title="工业互联网重点设备巡检智能视频管理平台">
+        <div class="brand-logo">
+          <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true">
+            <rect x="4" y="7" width="32" height="23" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 7 L20 30 M4 18.5 L36 18.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/>
+            <circle cx="20" cy="18.5" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M20 15 L20 18.5 L22.5 19.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M14 34 L26 34" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav" aria-label="功能视图">
+        <button class="nav-item active" data-view="overview" title="总览驾驶舱">
+          <span class="ico">◧</span><span class="nav-label">总览</span>
+        </button>
+        <button class="nav-item" data-view="video" title="视频接入与采集">
+          <span class="ico">▣</span><span class="nav-label">视频</span>
+        </button>
+        <button class="nav-item" data-view="patrol" title="智能巡检">
+          <span class="ico">◈</span><span class="nav-label">巡检</span>
+        </button>
+        <button class="nav-item" data-view="ai" title="AI 智能分析">
+          <span class="ico">✦</span><span class="nav-label">AI 分析</span>
+        </button>
+
+        <span class="rail-sep" aria-hidden="true"></span>
+
+        <button class="nav-item" data-view="schedule" title="资源调度">
+          <span class="ico">⤨</span><span class="nav-label">调度</span>
+        </button>
+        <button class="nav-item" data-view="offload" title="任务卸载">
+          <span class="ico">⇄</span><span class="nav-label">卸载</span>
+        </button>
+        <button class="nav-item" data-view="energy" title="能耗感知">
+          <span class="ico">ϟ</span><span class="nav-label">能耗</span>
+        </button>
+        <button class="nav-item" data-view="cluster" title="多节点协调">
+          <span class="ico">⊞</span><span class="nav-label">节点</span>
+        </button>
+
+        <span class="rail-sep" aria-hidden="true"></span>
+
+        <button class="nav-item" data-view="alarm" title="告警追溯与运维">
+          <span class="ico">⚠</span><span class="nav-label">告警</span><em class="badge" id="navAlarmCount">0</em>
+        </button>
+        <button class="nav-item" data-view="integration" title="接口与集成">
+          <span class="ico">⇅</span><span class="nav-label">集成</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <span class="dot ok"></span>
+        <span>v1.0</span>
+      </div>
+    </aside>
+
+    <!-- 中央主工作区 -->
+    <main class="main" id="main">
+
+      <!-- ============ 总览驾驶舱 ============ -->
+      <section class="view active" id="view-overview">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">01 / Command Overview</div>
+            <h2>总览驾驶舱</h2>
+            <p>视频接入 · 智能巡检 · AI 分析 · 协同调度 · 能耗 全域统一可视</p>
+          </div>
+          <div class="head-actions">
+            <span class="chip"><i class="dot ok"></i>数据实时刷新</span>
+            <button class="btn" id="btnRefresh">刷新数据</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="overviewKpis"></div>
+
+        <div class="bento">
+          <div class="card span-12">
+            <div class="card-head"><h3>重点设备实时视频墙</h3><span class="card-tag clickable" data-goto="video">查看全部通道 →</span></div>
+            <div class="video-wall" id="videoWall"></div>
+          </div>
+
+          <div class="card span-5">
+            <div class="card-head"><h3>最新告警</h3><span class="card-tag clickable" data-goto="alarm">全部 →</span></div>
+            <div class="alarm-list" id="overviewAlarms"></div>
+          </div>
+
+          <div class="card span-7">
+            <div class="card-head"><h3>AI 告警事件趋势</h3><span class="card-tag">近 24 小时</span></div>
+            <canvas id="chartAlarmTrend" class="chart" height="230"></canvas>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-head"><h3>巡检任务完成率</h3><span class="card-tag">今日</span></div>
+            <div class="donut-row">
+              <canvas id="chartPatrolDonut" width="190" height="190"></canvas>
+              <div class="donut-legend" id="patrolDonutLegend"></div>
+            </div>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-head"><h3>AI 识别事件分布</h3><span class="card-tag">今日</span></div>
+            <div class="health-rank" id="overviewAiEvents"></div>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-head"><h3>平台能耗趋势</h3><span class="card-tag">kW · 近 40 采样</span></div>
+            <canvas id="chartEnergyMini" class="chart" height="200"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 视频接入与采集 ============ -->
+      <section class="view" id="view-video">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">02 / Video Ingestion</div>
+            <h2>工业互联网接入与视频采集</h2>
+            <p>多源视频接入 · 多协议适配 · 数据贯通 · 边缘预处理 · 高压缩存储</p>
+          </div>
+          <div class="head-actions">
+            <span class="chip"><i class="dot ok"></i>协议插件热加载已启用</span>
+            <button class="btn primary" id="btnAddChannel">+ 接入设备</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="videoKpis"></div>
+
+        <div class="cols">
+          <div class="card span-8">
+            <div class="card-head"><h3>视频通道接入状态</h3><span class="card-tag" id="channelCountTag">—</span></div>
+            <div class="table-wrap"><table class="table" id="channelTable"></table></div>
+            <div class="table-filter">
+              <div class="seg" id="channelFilter">
+                <button class="active" data-filter="all">全部</button>
+                <button data-filter="online">在线</button>
+                <button data-filter="offline">离线</button>
+                <button data-filter="warn">异常</button>
+              </div>
+            </div>
+          </div>
+          <div class="card span-4 fill">
+            <div class="card-head"><h3>多协议适配矩阵</h3><span class="card-tag">即插即用</span></div>
+            <div class="proto-grid grow" id="protocolGrid"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>边缘预处理流水线</h3><span class="card-tag">降低上传带宽与云端负载</span></div>
+            <div class="pipeline" id="preprocessPipeline"></div>
+            <div class="dd-bar">
+              <div class="row"><span>带宽节省率</span><b id="bandwidthSaved">—</b></div>
+              <div class="bar"><i id="bandwidthSavedBar" style="width:0"></i></div>
+            </div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>DCS/SCADA 数据贯通</h3><span class="card-tag">视频 · 工况联动</span></div>
+            <div class="link-grid" id="scadaLinks"></div>
+            <div class="hint-box">视频画面与设备工况数据时间轴对齐，异常时可联动回放对应时刻的温度、压力、振动等工艺参数。</div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-12">
+            <div class="card-head"><h3>高压缩存储与历史回放</h3><span class="card-tag">断点续传 · 快照追溯</span></div>
+            <div class="storage-layout">
+              <div class="storage-donut-row">
+                <canvas id="chartStorage" width="180" height="180"></canvas>
+                <div class="donut-legend" id="storageLegend"></div>
+              </div>
+              <div class="storage-meta" id="storageMeta"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 智能巡检 ============ -->
+      <section class="view" id="view-patrol">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">03 / Intelligent Patrol</div>
+            <h2>智能巡检</h2>
+            <p>任务编排 · 路线规划 · 自动巡航 · 可视化 · 移动端协同</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" id="patrolModeSeg">
+              <button class="active" data-mode="time">定时巡检</button>
+              <button data-mode="trigger">触发巡检</button>
+              <button data-mode="manual">手动巡检</button>
+            </div>
+            <button class="btn primary" id="btnNewPatrol">+ 新建任务</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="patrolKpis"></div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>巡检路线规划</h3><span class="card-tag">重点设备点位 · 自动巡航</span></div>
+            <div class="map-wrap">
+              <canvas id="patrolMap" class="scene-canvas"></canvas>
+              <div class="map-hint">点击点位查看巡检详情 · 路线实时回放</div>
+            </div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>巡检任务列表</h3><span class="card-tag" id="patrolTaskTag">—</span></div>
+            <div class="patrol-tasks" id="patrolTasks"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-5">
+            <div class="card-head"><h3>巡检执行进度</h3><span class="card-tag">当前批次</span></div>
+            <div class="patrol-progress" id="patrolProgress"></div>
+          </div>
+          <div class="card span-7">
+            <div class="card-head"><h3>巡检记录与异常快照</h3><span class="card-tag">最近记录</span></div>
+            <div class="patrol-records" id="patrolRecords"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-12">
+            <div class="card-head"><h3>移动端协同</h3><span class="card-tag">远程查看 · 任务执行 · 异常上报</span></div>
+            <div class="mobile-features" id="mobileFeatures"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AI 智能视频分析 ============ -->
+      <section class="view" id="view-ai">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">04 / AI Vision Analytics</div>
+            <h2>AI 智能视频分析</h2>
+            <p>视频识别 · 模型库 · 置信度告警 · 结构化分析 · 低置信复核回灌</p>
+          </div>
+          <div class="head-actions">
+            <span class="chip"><i class="dot ok"></i>7 类分析模型在线</span>
+            <button class="btn" id="btnAiSnapshot">抓拍当前帧</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="aiKpis"></div>
+
+        <div class="cols">
+          <div class="card span-8">
+            <div class="card-head"><h3>AI 实时识别画面</h3><span class="card-tag" id="aiLiveTag">CAM-07 · 运行识别中</span></div>
+            <div class="ai-stage">
+              <canvas id="aiVideo" class="scene-canvas"></canvas>
+              <div class="ai-overlay" id="aiOverlay"></div>
+            </div>
+            <div class="ai-stage-foot" id="aiStageFoot"></div>
+          </div>
+          <div class="card span-4">
+            <div class="card-head"><h3>识别类别与置信度</h3><span class="card-tag">实时检测</span></div>
+            <div class="recog-list" id="recogList"></div>
+            <div class="hint-box">识别结果附带置信度，超阈值自动告警并联动抓拍；低置信样本进入人工复核队列。</div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>分析模型库</h3><span class="card-tag">版本管理 · 在线更新</span></div>
+            <div class="model-list" id="aiModelList"></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>低置信复核队列</h3><span class="card-tag">复核结果回灌训练</span></div>
+            <div class="review-queue" id="reviewQueue"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-12">
+            <div class="card-head"><h3>视频结构化检索</h3><span class="card-tag">目标 · 事件 · 时间 · 位置</span></div>
+            <div class="search-bar">
+              <input id="aiSearchInput" type="text" placeholder="输入目标/事件关键词，例如：安全帽、跑冒滴漏、烟雾…" />
+              <button class="btn primary" id="btnAiSearch">检索</button>
+            </div>
+            <div class="search-results" id="aiSearchResults"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 资源调度 ============ -->
+      <section class="view" id="view-schedule">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">05 / Resource Scheduling</div>
+            <h2>资源调度</h2>
+            <p>资源池化 · 策略切换 · 弹性扩容 · 可视化干预 · 调度评估</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" id="strategySeg">
+              <button class="active" data-strategy="balance">负载均衡</button>
+              <button data-strategy="latency">最小时延</button>
+              <button data-strategy="energy">最低能耗</button>
+              <button data-strategy="qos">QoS 保障</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="scheduleKpis"></div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>算力利用率趋势</h3><span class="card-tag">GPU / NPU · 近 40 采样</span></div>
+            <canvas id="chartUtil" class="chart" height="300"></canvas>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>资源池实时利用</h3><span class="card-tag" id="strategyTag">当前策略：负载均衡</span></div>
+            <div class="resource-pool" id="resourcePool"></div>
+            <div class="elastic-box">
+              <div class="row"><span>弹性调度状态</span><b id="elasticState">—</b></div>
+              <p id="elasticDesc">—</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>视频通道占用状态</h3><span class="card-tag">实时</span></div>
+            <div class="channel-occupy" id="channelOccupy"></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>调度评估报表</h3><span class="card-tag">近 24 小时</span></div>
+            <div class="kpi-stat-grid" id="scheduleEval"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 任务卸载 ============ -->
+      <section class="view" id="view-offload">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">06 / Task Offloading</div>
+            <h2>任务卸载</h2>
+            <p>任务分类 · 卸载决策引擎 · 部分卸载 · 模型轻量化 · 监控回退</p>
+          </div>
+          <div class="head-actions">
+            <span class="chip"><i class="dot ok"></i>卸载决策时延 ≤ 50 ms</span>
+            <button class="btn" id="btnOptimizeOffload">优化当前决策</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="offloadKpis"></div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>卸载决策引擎</h3><span class="card-tag">时延 · 负载 · 能耗 · 安全</span></div>
+            <div class="decision-board" id="decisionBoard"></div>
+          </div>
+          <div class="card span-5 fill">
+            <div class="card-head"><h3>端—边—云 卸载架构</h3><span class="card-tag">动态选择执行位置</span></div>
+            <div class="arch-wrap grow"><canvas id="offloadArch" class="scene-canvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>部分卸载流水线</h3><span class="card-tag">边采集抽帧 + 云高精度分析</span></div>
+            <div class="pipeline" id="partialPipeline"></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>模型轻量化</h3><span class="card-tag">剪枝 · 量化 · 蒸馏</span></div>
+            <div class="model-light" id="modelLight"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-12">
+            <div class="card-head"><h3>卸载监控与异常回退</h3><span class="card-tag">端到端时延 · 成功率 · 迁移中断</span></div>
+            <div class="monitor-grid" id="offloadMonitor"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 能耗感知 ============ -->
+      <section class="view" id="view-energy">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">07 / Energy Awareness</div>
+            <h2>能耗感知</h2>
+            <p>三级采集 · 能效关联 · 可视化 · 节能联动 · 预测告警</p>
+          </div>
+          <div class="head-actions">
+            <span class="chip"><i class="dot ok"></i>节能联动策略已启用</span>
+            <button class="btn" id="btnEnergyReport">生成能效报表</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="energyKpis"></div>
+
+        <div class="cols">
+          <div class="card span-5">
+            <div class="card-head"><h3>站点—节点—设备 三级能耗</h3><span class="card-tag">实时功率能流</span></div>
+            <div class="energy-flow" id="energyFlow"></div>
+          </div>
+          <div class="card span-7">
+            <div class="card-head"><h3>能耗趋势与峰值预测</h3><span class="card-tag">kW · 实线历史 / 虚线预测</span></div>
+            <canvas id="chartEnergy" class="chart" height="290"></canvas>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7 fill">
+            <div class="card-head"><h3>节点能耗热力图</h3><span class="card-tag">单位巡检能耗</span></div>
+            <div class="heatmap-wrap grow"><canvas id="energyHeatmap" class="scene-canvas"></canvas></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>节能联动策略</h3><span class="card-tag">休眠 · DVFS · 按需调流 · 批处理</span></div>
+            <div class="saving-list" id="savingList"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-12">
+            <div class="card-head"><h3>能耗异常与优化建议</h3><span class="card-tag">设备故障辅助判断</span></div>
+            <div class="suggest-list" id="energySuggest"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 多节点协调 ============ -->
+      <section class="view" id="view-cluster">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">08 / Multi-Node Coordination</div>
+            <h2>多节点协调</h2>
+            <p>节点集群 · 分布式协同 · 故障转移 · 时序同步 · 协调可视化</p>
+          </div>
+          <div class="head-actions">
+            <span class="chip"><i class="dot ok"></i>关键节点主备 RTO ≤ 30 s</span>
+            <button class="btn" id="btnDrill">故障转移演练</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="clusterKpis"></div>
+
+        <div class="cols">
+          <div class="card span-7 fill">
+            <div class="card-head"><h3>集群拓扑与任务流向</h3><span class="card-tag">云—边—端 协同链路</span></div>
+            <div class="topo-wrap grow"><canvas id="clusterTopo" class="scene-canvas"></canvas></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>边缘节点健康度</h3><span class="card-tag" id="nodeHealthTag">—</span></div>
+            <div class="node-health" id="nodeList"></div>
+            <div class="hint-box">节点故障自动接管，单点失效不影响巡检分析；关键节点主备切换 RTO ≤ 30 s。</div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>故障转移与接管</h3><span class="card-tag">高可用保障</span></div>
+            <div class="failover-panel" id="failoverPanel"></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>时序同步（PTP/NTP）</h3><span class="card-tag">视频与告警时序一致</span></div>
+            <div class="timesync" id="timeSync"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 告警追溯与运维 ============ -->
+      <section class="view" id="view-alarm">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">09 / Alarm &amp; Operations</div>
+            <h2>告警追溯与运维决策</h2>
+            <p>智能告警 · 收敛抑制 · 根因定位 · 视频追溯 · 工单闭环 · KPI 报表</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="btnAckAll">全部确认</button>
+            <button class="btn primary" id="btnExportReport">导出报表</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="alarmKpis"></div>
+
+        <div class="cols">
+          <div class="card span-5">
+            <div class="card-head"><h3>智能告警列表</h3><span class="card-tag" id="alarmListTag">—</span></div>
+            <div class="alarm-list alarm-list-tall" id="alarmList"></div>
+          </div>
+          <div class="card span-7">
+            <div class="card-head"><h3>告警视频追溯</h3><span class="card-tag">抓拍 · 录像回溯 · 全过程</span></div>
+            <div class="trace-stage"><canvas id="traceVideo" class="scene-canvas"></canvas></div>
+            <div class="trace-timeline" id="traceTimeline"></div>
+            <div class="trace-controls">
+              <button class="btn" id="btnTracePrev">◀ 上一帧</button>
+              <button class="btn primary" id="btnTracePlay">▶ 播放回溯</button>
+              <button class="btn" id="btnTraceNext">下一帧 ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>运维工单闭环</h3><span class="card-tag">自动生成 · 跟踪处置</span></div>
+            <div class="work-orders" id="workOrders"></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>运维 KPI 报表</h3><span class="card-tag">关键指标</span></div>
+            <div class="kpi-stat-grid" id="opKpis"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 接口与集成 ============ -->
+      <section class="view" id="view-integration">
+        <div class="view-head">
+          <div>
+            <div class="view-kicker">10 / Integration</div>
+            <h2>接口与集成</h2>
+            <p>南向接入 · 北向对接 · 数据开放 · 算法接口热插拔</p>
+          </div>
+          <div class="head-actions">
+            <span class="chip"><i class="dot ok"></i>信创环境适配</span>
+          </div>
+        </div>
+
+        <div class="integration-flow" id="integrationFlow"></div>
+
+        <div class="cols">
+          <div class="card span-5">
+            <div class="card-head"><h3>南向接口（设备接入）</h3><span class="card-tag">标准视频网关 · 即接即用</span></div>
+            <div class="api-grid" id="southbound"></div>
+          </div>
+          <div class="card span-7">
+            <div class="card-head"><h3>北向接口（平台上行）</h3><span class="card-tag">RESTful · MQTT · WebSocket</span></div>
+            <div class="api-grid" id="northbound"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-7">
+            <div class="card-head"><h3>数据开放 API</h3><span class="card-tag">订阅推送</span></div>
+            <div class="api-grid" id="dataOpen"></div>
+          </div>
+          <div class="card span-5">
+            <div class="card-head"><h3>算法接口（在线更新入口）</h3><span class="card-tag">模型 · 策略 · 算法替换</span></div>
+            <div class="api-grid" id="algoInterface"></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card span-12">
+            <div class="card-head"><h3>非功能性指标</h3><span class="card-tag">实时性 · 可靠性 · 安全性 · 扩展性</span></div>
+            <div class="nfr-grid" id="nfrGrid"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 右侧运行态势栏 -->
+    <aside class="ops" aria-label="运行态势">
+      <div class="ops-head">
+        <div class="ops-kicker">Inspection · Video Ops</div>
+        <h2>工业互联网重点设备巡检智能视频管理平台</h2>
+        <p>Industrial IoT Video Platform for Key Equipment Inspection</p>
+      </div>
+
+      <div class="ops-status">
+        <span class="status-pill"><i class="dot ok"></i>系统运行正常</span>
+        <span class="arch-tag">云 — 边 — 端 三层架构</span>
+      </div>
+
+      <div class="ops-clock">
+        <span class="oc-label">NOC · 实时时钟</span>
+        <div class="clock"><b id="clockTime">--:--:--</b><span id="clockDate">----/--/--</span></div>
+      </div>
+
+      <div class="ops-kpis">
+        <div class="kpi-mini"><span class="km-idx">01</span><label>接入视频</label><b id="topChannels">—</b></div>
+        <div class="kpi-mini"><span class="km-idx">02</span><label>在线节点</label><b id="topNodes">—</b></div>
+        <div class="kpi-mini"><span class="km-idx">03</span><label>今日告警</label><b id="topAlarms">—</b></div>
+      </div>
+
+      <div class="ops-quick">
+        <div class="ops-sub">快捷入口</div>
+        <div class="quick-grid">
+          <button class="quick-btn" data-goto="video"><span>▣</span>视频接入</button>
+          <button class="quick-btn" data-goto="patrol"><span>◈</span>智能巡检</button>
+          <button class="quick-btn" data-goto="ai"><span>✦</span>AI 分析</button>
+          <button class="quick-btn" data-goto="alarm"><span>⚠</span>告警追溯</button>
+        </div>
+      </div>
+
+      <div class="ops-links">
+        <div class="foot-line"><span class="dot ok"></span> WebSocket 实时链路</div>
+        <div class="foot-line"><span class="dot ok"></span> 边缘分析集群在线</div>
+        <div class="foot-line"><span class="dot ok"></span> 协议插件热加载已启用</div>
+      </div>
+
+      <div class="ops-foot"><span>v1.0.0</span><span>NOC 值班台 · 演示环境</span></div>
+    </aside>
+
+    <div id="toast" class="toast"></div>
+  </div>
+  <script src="js/app.js"></script>
+</body>
+</html>
